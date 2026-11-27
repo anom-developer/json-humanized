@@ -75,13 +75,13 @@ function renderTemplate(humanizedText, templatePath, context = {}) {
   const template = Handlebars.compile(source);
 
   const vars = {
+    ...context,
     humanized:  humanizedText,
     filename:   context.filename  || '',
     engine:     context.engine    || 'local',
     format:     context.format    || 'plain',
-    timestamp:  new Date().toISOString(),
+    timestamp:  context.timestamp || new Date().toISOString(),
     stats:      computeStats(context.data),
-    ...context,
   };
 
   return template(vars);
@@ -101,13 +101,13 @@ function renderTemplateString(humanizedText, templateString, context = {}) {
   const template = Handlebars.compile(templateString);
 
   const vars = {
+    ...context,
     humanized:  humanizedText,
     filename:   context.filename  || '',
     engine:     context.engine    || 'local',
     format:     context.format    || 'plain',
-    timestamp:  new Date().toISOString(),
+    timestamp:  context.timestamp || new Date().toISOString(),
     stats:      computeStats(context.data),
-    ...context,
   };
 
   return template(vars);

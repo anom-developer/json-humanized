@@ -103,9 +103,12 @@ function findConfigFile(startDir = process.cwd()) {
   return null;
 }
 
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function mergeDeep(target, source) {
   const result = Object.assign({}, target);
   for (const key of Object.keys(source)) {
+    if (UNSAFE_KEYS.has(key)) continue;
     if (
       source[key] !== null &&
       typeof source[key] === 'object' &&

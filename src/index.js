@@ -59,14 +59,18 @@ function computeStats(data) {
  * @returns {Promise<string>}
  */
 async function humanize(data, options = {}) {
-  // Merge config file options (if any) — CLI/API options take precedence
+  // Merge config file options (if any) — explicit non-undefined CLI/API options take precedence
   const { config } = loadConfig(options.configPath);
-  const merged = { ...config, ...options };
+  const definedOptions = {};
+  for (const [k, v] of Object.entries(options)) {
+    if (v !== undefined) definedOptions[k] = v;
+  }
+  const merged = { ...config, ...definedOptions };
 
   const {
     engine     = 'local',
     aiProvider = 'anthropic',
-    apiKey     = process.env.ANTHROPIC_API_KEY,
+    apiKey     = aiProvider === 'anthropic' ? process.env.ANTHROPIC_API_KEY : undefined,
     format     = 'plain',
     mode       = 'structured',
     lang       = 'English',
@@ -82,21 +86,50 @@ async function humanize(data, options = {}) {
 
   const engineFn = async () => {
     if (engine === 'ai') {
-      return humanizeWithAI(data, { apiKey, aiProvider, mode, lang, context, maxChars, ...merged });
+      return humanizeWithAI(data, { ...merged, apiKey, aiProvider, mode, lang, context, maxChars });
     }
     if (mode === 'sentence') {
-      return humanizeToSentence(data, { sourceFormat, maxItems: merged.maxItems, lang });
+      return humanizeToSentence(data, {
+        sourceFormat,
+        maxItems: merged.maxItems,
+        lang,
+        fieldLabels: merged.fieldLabels,
+        fieldTypes: merged.fieldTypes,
+        hiddenFields: merged.hiddenFields,
+      });
     }
-    return humanizeLocal(data, { mode, sourceFormat, lang });
+    return humanizeLocal(data, {
+      mode,
+      sourceFormat,
+      lang,
+      fieldLabels: merged.fieldLabels,
+      fieldTypes: merged.fieldTypes,
+      hiddenFields: merged.hiddenFields,
+    });
   };
 
   // Use cache only for AI engine (local is instant)
   const text = engine === 'ai'
-    ? await withCache(data, { engine, aiProvider, format, lang, context, cacheTTL }, engineFn, cache)
+    ? await withCache(
+        data,
+        {
+          engine,
+          aiProvider,
+          format,
+          mode,
+          lang,
+          context,
+          openaiModel: merged.openaiModel,
+          ollamaModel: merged.ollamaModel,
+          cacheTTL,
+        },
+        engineFn,
+        cache
+      )
     : await engineFn();
 
   const stats = computeStats(data);
-  const meta  = { engine, aiProvider, filename, sourceFormat, timestamp: new Date().toISOString(), stats, data, lang };
+  const meta  = { engine, aiProvider, format, filename, sourceFormat, timestamp: new Date().toISOString(), stats, data, lang };
 
   // Template output takes priority over standard formatters
   if (template) {

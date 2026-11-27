@@ -265,24 +265,27 @@ async function main() {
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
 function buildOptions(opts) {
-  // When --format sentence is used, automatically enable sentence mode
-  const mode = (opts.format === 'sentence' && opts.mode === 'structured')
-    ? 'sentence'
-    : opts.mode;
+  const isCli = (name) =>
+    typeof program.getOptionValueSource === 'function' &&
+    program.getOptionValueSource(name) === 'cli';
 
-  return {
-    engine:     opts.engine,
-    aiProvider: opts.provider,
-    format:     opts.format,
-    mode,
-    lang:       opts.lang,
-    context:    opts.context,
-    apiKey:     opts.apiKey || process.env.ANTHROPIC_API_KEY,
-    maxChars:   parseInt(opts.maxChars, 10) || 12000,
-    template:   opts.template,
-    cache:      opts.cache !== false,
-    configPath: opts.config,
+  const result = {
+    cache: opts.cache !== false,
   };
+
+  if (isCli('engine')) result.engine = opts.engine;
+  if (isCli('provider')) result.aiProvider = opts.provider;
+  if (isCli('format')) result.format = opts.format;
+  if (isCli('mode')) result.mode = opts.mode;
+  else if (isCli('format') && opts.format === 'sentence') result.mode = 'sentence';
+  if (isCli('lang')) result.lang = opts.lang;
+  if (isCli('context')) result.context = opts.context;
+  if (isCli('apiKey')) result.apiKey = opts.apiKey;
+  if (isCli('maxChars')) result.maxChars = parseInt(opts.maxChars, 10) || 12000;
+  if (isCli('template')) result.template = opts.template;
+  if (isCli('config')) result.configPath = opts.config;
+
+  return result;
 }
 
 function outputResult(result, opts, silent) {

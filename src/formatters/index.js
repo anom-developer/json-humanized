@@ -121,8 +121,8 @@ function formatSentence(text, meta = {}) {
 // NEW: CSV-friendly one-liner: key=value pairs separated by commas
 function formatCSV(text, meta = {}) {
   const parts = [];
-  if (meta.filename)  parts.push(`file=${meta.filename}`);
-  if (meta.engine)    parts.push(`engine=${meta.engine}`);
+  if (meta.filename)  parts.push(`file="${String(meta.filename).replace(/"/g, '""')}"`);
+  if (meta.engine)    parts.push(`engine=${String(meta.engine).replace(/[,\r\n]/g, '')}`);
   if (meta.timestamp) parts.push(`timestamp=${meta.timestamp}`);
   // embed humanized text as a quoted field
   const escaped = text.replace(/"/g, '""');
@@ -141,7 +141,8 @@ function formatHTML(text, meta = {}) {
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   const title   = meta.filename ? `${lbl}: ${esc(meta.filename)}` : `${lbl} Summary`;
@@ -154,9 +155,9 @@ function formatHTML(text, meta = {}) {
   return [
     `<article class="jh-output">`,
     `  <h2 class="jh-title">${title}</h2>`,
-    ts ? `  <p class="jh-timestamp"><small>Generated: ${ts}</small></p>` : '',
+    ts ? `  <p class="jh-timestamp"><small>Generated: ${esc(ts)}</small></p>` : '',
     `  <div class="jh-body">${escaped}</div>`,
-    meta.engine ? `  <footer class="jh-footer"><small>Engine: ${meta.engine}</small></footer>` : '',
+    meta.engine ? `  <footer class="jh-footer"><small>Engine: ${esc(meta.engine)}</small></footer>` : '',
     `</article>`,
   ].filter(Boolean).join('\n');
 }

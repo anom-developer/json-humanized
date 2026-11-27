@@ -523,19 +523,22 @@ function humanizeEngine(data, sourceFormat = 'json', outFmt = 'plain', mode = 's
 }
 
 // Minimal TOML Parser for browser
+const UNSAFE_TOML_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function parseBrowserTOML(text) {
   const root = {};
   let cur = root;
   const lines = text.split('\n');
-  for (let raw of lines) {
+  for (const raw of lines) {
     const line = raw.trim();
     if (!line || line.startsWith('#')) continue;
     const arrMatch = line.match(/^\[\[(.+)\]\]$/);
     if (arrMatch) {
       const parts = arrMatch[1].trim().split('.');
+      if (parts.some((p) => UNSAFE_TOML_KEYS.has(p))) continue;
       let obj = root;
       for (let i = 0; i < parts.length - 1; i++) {
-        if (!obj[parts[i]]) obj[parts[i]] = {};
+        if (!Object.prototype.hasOwnProperty.call(obj, parts[i])) obj[parts[i]] = {};
         obj = obj[parts[i]];
       }
       const last = parts[parts.length - 1];
@@ -548,9 +551,10 @@ function parseBrowserTOML(text) {
     const secMatch = line.match(/^\[(.+)\]$/);
     if (secMatch) {
       const parts = secMatch[1].trim().split('.');
+      if (parts.some((p) => UNSAFE_TOML_KEYS.has(p))) continue;
       cur = root;
       for (const p of parts) {
-        if (!cur[p]) cur[p] = {};
+        if (!Object.prototype.hasOwnProperty.call(cur, p)) cur[p] = {};
         cur = cur[p];
       }
       continue;
@@ -558,6 +562,7 @@ function parseBrowserTOML(text) {
     const eqIdx = line.indexOf('=');
     if (eqIdx < 0) continue;
     const k = line.slice(0, eqIdx).trim();
+    if (UNSAFE_TOML_KEYS.has(k)) continue;
     const v = line.slice(eqIdx + 1).trim();
     let parsedVal = v;
     if (v === 'true') parsedVal = true;
@@ -565,6 +570,13 @@ function parseBrowserTOML(text) {
     else if (/^-?\d+\.\d+$/.test(v)) parsedVal = parseFloat(v);
     else if (/^-?\d+$/.test(v)) parsedVal = parseInt(v, 10);
     else if (v.startsWith('"') && v.endsWith('"')) parsedVal = v.slice(1, -1);
+    else if (v.startsWith('[') && v.endsWith(']')) {
+      try {
+        parsedVal = JSON.parse(v.replace(/'/g, '"'));
+      } catch {
+        parsedVal = v.slice(1, -1).split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+      }
+    }
     cur[k] = parsedVal;
   }
   return root;

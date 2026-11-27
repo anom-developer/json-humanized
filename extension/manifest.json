@@ -23,6 +23,7 @@
   "permissions": [
     "contextMenus",
     "activeTab",
+    "scripting",
     "storage"
   ],
   "content_scripts": [

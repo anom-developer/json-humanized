@@ -118,6 +118,9 @@ function fetchJSON(url, body, method = 'POST') {
       let raw = '';
       res.on('data', c => { raw += c; });
       res.on('end', () => {
+        if (res.statusCode && res.statusCode >= 400) {
+          return reject(new Error(`Ollama HTTP ${res.statusCode}: ${raw.slice(0, 200)}`));
+        }
         try {
           resolve(JSON.parse(raw));
         } catch {
@@ -126,6 +129,9 @@ function fetchJSON(url, body, method = 'POST') {
       });
     });
 
+    req.setTimeout(30000, () => {
+      req.destroy(new Error('Ollama request timed out after 30s'));
+    });
     req.on('error', reject);
     if (data) req.write(data);
     req.end();

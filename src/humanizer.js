@@ -14,8 +14,8 @@ function detectKeyContext(key) {
   if (/^(lon|lng|longitude)$|_lng$|_lon$|^lng_/i.test(k)) return 'longitude';
   // FIX: tightened datetime regex — require word boundary so "lat" no longer matches "at"
   // Also covers: last_login, logged_at, login_at, sent_on, expires_on, *_at, *_date, *_time
-  // 'at' only matches as suffix (_at$) not as infix (at_bat would match (^|_)at(_) — excluded)
-  if (/(created|updated|modified|timestamp|datetime|last_login|logged_at|login_at|signed_in)(_at)?$|(^|_)(date|time|on)(_|$)|_at$/i.test(k)) return 'datetime';
+  // 'at' only matches as suffix (_at$) or camelCase *At / *Date / *Login
+  if (/(created|updated|modified|timestamp|datetime|last_login|logged_at|login_at|signed_in)(_at)?$|(^|_)(date|time|on)(_|$)|_at$/i.test(k) || /[a-z](At|Date)$|^lastLogin$/.test(key)) return 'datetime';
   if (/(email|mail)$/i.test(k))                 return 'email';
   if (/(url|uri|href|link|website)$/i.test(k))  return 'url';
   if (/(phone|tel|mobile|fax)$/i.test(k))       return 'phone';
@@ -25,7 +25,7 @@ function detectKeyContext(key) {
   if (/(^duration$|_duration$|^elapsed|_elapsed|^timeout|_timeout|^ttl$|_ttl$|(^|_)ms($|_)|(^|_)ms[_a-z]|_ms$|seconds|minutes)/i.test(k)) return 'duration';
   // FIX: use word boundaries so 'country' doesn't match 'count', 'document' doesn't match 'num', etc.
   if (/(^count$|_count$|^qty|quantity|^num$|_num$|^total$|_total$|^sum$|_sum$|^size$|_size$|^length$|_length$)/i.test(k)) return 'count';
-  if (/(password|secret|token|key|hash)/i.test(k)) return 'sensitive';
+  if (/(^|_)(password|passwd|secret|token|api_?key|private_?key|access_?key|hash)($|_)/i.test(k)) return 'sensitive';
   if (/(name|title|label|heading|subject)/i.test(k)) return 'name';
   if (/(desc|description|about|bio|summary|notes|comment|text|body|content)/i.test(k)) return 'description';
   if (/(status|state|phase|stage)/i.test(k))    return 'status';
@@ -34,7 +34,7 @@ function detectKeyContext(key) {
   // bare "active" alone should NOT be boolean-flag (it's a status), but "enabled", "visible", "public" are flags by convention
   if (/(^is_|^has_|_enabled$|_active$|_visible$|_public$|^enabled$|^disabled$|^visible$|^public$)/i.test(k)) return 'boolean-flag';
   if (/(^age$|_age$|^age_)/i.test(k))           return 'age';
-  if (/(version|ver)/i.test(k))                 return 'version';
+  if (/(^|_)(version|ver)($|_)/i.test(k))        return 'version';
   if (/(color|colour)/i.test(k))                return 'color';
   if (/(address|city|country|region|zip|postal)/i.test(k)) return 'location';
   if (/(rating|score|rank)/i.test(k))           return 'rating';
@@ -197,9 +197,11 @@ function humanizeValue(value, key = '', depth = 0, lang = 'en') {
 }
 
 function formatMoney(n) {
-  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(2)}M`;
-  if (n >= 1_000)     return `$${(n / 1_000).toFixed(1)}K`;
-  return `$${n.toFixed(2)}`;
+  const sign = n < 0 ? '-' : '';
+  const abs = Math.abs(n);
+  if (abs >= 1_000_000) return `${sign}$${(abs / 1_000_000).toFixed(2)}M`;
+  if (abs >= 1_000)     return `${sign}$${(abs / 1_000).toFixed(1)}K`;
+  return `${sign}$${abs.toFixed(2)}`;
 }
 
 // Smart duration formatter
