@@ -33,6 +33,7 @@
   <nav class="main-tabs">
     <button class="nav-tab active" data-tab="humanize" id="nav-hum">📝 Humanize</button>
     <button class="nav-tab" data-tab="diff" id="nav-diff">🔀 Diff</button>
+    <button class="nav-tab" data-tab="history" id="nav-hist">🕒 History</button>
     <button class="nav-tab" data-tab="settings" id="nav-set">⚙️ Settings</button>
   </nav>
 
@@ -55,7 +56,7 @@
     </div>
 
     <div class="drop-zone" id="drop-zone">
-      <textarea id="input-text" spellcheck="false" placeholder="Paste JSON / YAML / TOML or drop a file here..."></textarea>
+      <textarea id="input-text" spellcheck="false" placeholder="Paste JSON / YAML / TOML or drop a file here... (Ctrl+Enter to run)"></textarea>
     </div>
 
     <div class="controls-row">
@@ -70,6 +71,7 @@
         <option value="markdown">Markdown</option>
         <option value="story">Story Box</option>
         <option value="html">HTML</option>
+        <option value="csv">CSV</option>
       </select>
       <button id="btn-run" class="btn-primary">Humanize →</button>
     </div>
@@ -79,11 +81,12 @@
       <div class="out-actions">
         <button id="btn-speak" class="action-btn" title="Read aloud (Text-to-Speech)">🔊 <span id="lbl-speak">Listen</span></button>
         <button id="btn-copy" class="action-btn" title="Copy to clipboard">📋 <span id="lbl-copy">Copy</span></button>
-        <button id="btn-download" class="action-btn" title="Download text file">💾 <span id="lbl-save">Save</span></button>
+        <button id="btn-download" class="action-btn" title="Download file">💾 <span id="lbl-save">Save</span></button>
       </div>
     </div>
     <div id="output-text" class="output-pane placeholder">Humanized prose will appear here...</div>
-    <div class="popup-stats" id="popup-stats" style="display:none; font-family:var(--font-mono); font-size:11px; color:var(--muted); justify-content:space-between; padding:4px 2px;">
+    <div class="popup-stats" id="popup-stats" style="display:none;">
+      <span id="pop-insights">keys: —</span>
       <span id="pop-words">words: —</span>
       <span id="pop-read">read: —</span>
     </div>
@@ -91,9 +94,13 @@
 
   <!-- TAB: DIFF -->
   <section id="tab-diff" class="tab-content">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
-      <span class="lbl-dim" id="lbl-diff-hint">Drag &amp; drop files or paste:</span>
-      <button class="sample-btn" id="btn-diff-sample">📋 <span id="lbl-diff-sample">Sample diff</span></button>
+    <div class="diff-toolbar">
+      <span class="lbl-dim" id="lbl-diff-hint">Drop files or paste (JSON/YAML/TOML):</span>
+      <div class="samples">
+        <button class="sample-btn" id="btn-diff-swap" title="Swap A and B">⇄ <span id="lbl-diff-swap">Swap</span></button>
+        <button class="sample-btn" id="btn-diff-sample">📋 <span id="lbl-diff-sample">Sample</span></button>
+        <button class="sample-btn" id="btn-diff-clear" title="Clear Diff">🗑️</button>
+      </div>
     </div>
     <div class="diff-inputs">
       <div class="diff-col">
@@ -105,8 +112,22 @@
         <textarea id="diff-b" spellcheck="false" placeholder='{"status": "active", "count": 2, "user": "Alice"}'></textarea>
       </div>
     </div>
-    <button id="btn-diff-run" class="btn-primary full-width">Compare Differences →</button>
+    <div class="controls-row">
+      <button id="btn-diff-run" class="btn-primary full-width">Compare Differences →</button>
+      <button id="btn-diff-copy" class="action-btn" title="Copy Diff">📋</button>
+    </div>
     <div id="diff-output" class="output-pane placeholder">Changes summary will appear here...</div>
+  </section>
+
+  <!-- TAB: HISTORY -->
+  <section id="tab-history" class="tab-content">
+    <div class="history-header">
+      <span class="lbl-dim" id="lbl-hist-title">Recent Snippets</span>
+      <button class="sample-btn" id="btn-hist-clear">🗑️ <span id="lbl-hist-clear">Clear</span></button>
+    </div>
+    <div id="history-list" class="history-list">
+      <div class="output-pane placeholder" id="hist-empty">No history yet. Humanize some data first!</div>
+    </div>
   </section>
 
   <!-- TAB: SETTINGS -->
@@ -121,9 +142,16 @@
       </select>
     </div>
     <div class="settings-group" id="group-api-key">
-      <label>API Key</label>
+      <label id="lbl-set-key">API Key</label>
       <input type="password" id="cfg-api-key" placeholder="sk-...">
       <small id="lbl-set-key-note">Stored securely in your local browser storage.</small>
+    </div>
+    <div class="settings-group" id="group-ollama" style="display:none;">
+      <label id="lbl-set-ollama">Ollama URL &amp; Model</label>
+      <div class="ollama-row">
+        <input type="text" id="cfg-ollama-url" placeholder="http://localhost:11434">
+        <input type="text" id="cfg-ollama-model" placeholder="llama3.2">
+      </div>
     </div>
     <div class="settings-group">
       <label id="lbl-set-lang">Default Output Language</label>
@@ -132,6 +160,10 @@
         <option value="Russian">Russian (Русский)</option>
       </select>
     </div>
+    <label class="checkbox-row">
+      <input type="checkbox" id="cfg-show-badge" checked>
+      <span id="lbl-set-badge">Show floating "Humanize JSON" button on JSON pages</span>
+    </label>
     <button id="btn-save-settings" class="btn-primary full-width">Save Settings</button>
     <div id="settings-status" class="status-msg"></div>
   </section>

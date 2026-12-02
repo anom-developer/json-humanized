@@ -17,7 +17,6 @@
     <path d="M 96 22 A 40 40 0 0 1 96 74" stroke="#00e5ff" stroke-width="6" stroke-linecap="round"/>
   </svg>`;
 
-  // Listen for messages from background script (Context Menu)
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg.action === 'HUMANIZE_SELECTION' && msg.text) {
       showHumanizedModal(msg.text);
@@ -25,8 +24,19 @@
     }
   });
 
-  // Check if current page is raw JSON
-  checkAndInjectRawJsonBadge();
+  initBadgeCheck();
+
+  async function initBadgeCheck() {
+    try {
+      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+        const stored = await chrome.storage.local.get(['jh_show_badge']);
+        if (stored.jh_show_badge === false) return;
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+    checkAndInjectRawJsonBadge();
+  }
 
   function checkAndInjectRawJsonBadge() {
     const isJsonMime = document.contentType === 'application/json';
@@ -34,6 +44,7 @@
     const pre = document.querySelector('pre');
 
     if (!isJsonMime && !isSimplePage) return;
+    if (!document.body) return;
 
     const raw = (pre ? pre.innerText : document.body.innerText).trim();
     if (!raw.startsWith('{') && !raw.startsWith('[')) return;
@@ -44,6 +55,33 @@
     } catch {
       // Not valid JSON
     }
+  }
+
+  function showToast(message, isError = false) {
+    const existing = document.getElementById('jh-toast');
+    if (existing) existing.remove();
+
+    const toast = document.createElement('div');
+    toast.id = 'jh-toast';
+    toast.textContent = message;
+    Object.assign(toast.style, {
+      position: 'fixed',
+      bottom: '24px',
+      right: '24px',
+      zIndex: '100000001',
+      background: isError ? '#2a1218' : '#12131d',
+      color: isError ? '#ff8a8a' : '#00e5ff',
+      border: `1px solid ${isError ? '#ff5555' : '#00e5ff'}`,
+      borderRadius: '10px',
+      padding: '10px 16px',
+      fontSize: '13px',
+      fontWeight: '600',
+      fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+      boxShadow: '0 8px 24px rgba(0, 0, 0, 0.6)',
+      maxWidth: '340px'
+    });
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3500);
   }
 
   function injectFloatingBadge(parsedData) {
@@ -90,32 +128,66 @@
     document.body.appendChild(badge);
 
     document.getElementById('jh-floating-btn').addEventListener('click', () => {
-      showHumanizedModal(parsedData);
+      showHumanizedModal(parsedData, 'json');
     });
   }
 
-  function showHumanizedModal(input) {
+  async function copyTextSafely(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+  }
+
+  function showHumanizedModal(input, forcedFmt = null) {
     let data;
+    let detectedFmt = forcedFmt || 'json';
+    const isRuDefault = (navigator.language || '').toLowerCase().startsWith('ru');
+
     if (typeof input === 'string') {
       try {
-        data = JSON.parse(input);
+        if (typeof detectBrowserFormat === 'function' && typeof parseBrowserData === 'function') {
+          detectedFmt = forcedFmt || detectBrowserFormat(input);
+          data = parseBrowserData(input, detectedFmt);
+        } else {
+          data = JSON.parse(input);
+        }
       } catch (e) {
-        alert('Invalid JSON selected: ' + e.message);
+        const msg = isRuDefault
+          ? `Не удалось распознать JSON/YAML/TOML: ${e.message}`
+          : `Invalid JSON/YAML/TOML selected: ${e.message}`;
+        showToast(msg, true);
         return;
       }
     } else {
       data = input;
     }
 
-    let existingModal = document.getElementById('jh-modal-container');
+    const existingModal = document.getElementById('jh-modal-container');
     if (existingModal) existingModal.remove();
 
-    let currentModalLang = (navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en';
+    let currentModalLang = isRuDefault ? 'ru' : 'en';
+    let currentMode = 'structured';
+    let currentOutFmt = 'plain';
     let isSpeaking = false;
 
     function renderContent() {
       if (typeof humanizeEngine === 'function') {
-        return humanizeEngine(data, 'json', 'plain', 'structured', currentModalLang);
+        return humanizeEngine(data, detectedFmt, currentOutFmt, currentMode, currentModalLang);
       }
       return JSON.stringify(data, null, 2);
     }
@@ -144,7 +216,7 @@
           background: #12131d;
           border: 1px solid #28293d;
           border-radius: 14px;
-          width: 600px;
+          width: 640px;
           max-width: 92vw;
           max-height: 86vh;
           display: flex;
@@ -160,6 +232,8 @@
           align-items: center;
           justify-content: space-between;
           background: #171826;
+          gap: 10px;
+          flex-wrap: wrap;
         }
         .jh-modal-title {
           font-weight: 800;
@@ -173,16 +247,21 @@
         .jh-modal-controls {
           display: flex;
           align-items: center;
-          gap: 10px;
+          gap: 8px;
+          flex-wrap: wrap;
         }
-        .jh-lang-btn {
+        .jh-select, .jh-lang-btn {
           background: #232436;
           border: 1px solid #35364e;
           color: #cfd0e8;
-          padding: 3px 8px;
+          padding: 4px 8px;
           border-radius: 6px;
           font-size: 11px;
           cursor: pointer;
+          outline: none;
+        }
+        .jh-select:focus, .jh-lang-btn:hover {
+          border-color: #00e5ff;
         }
         .jh-modal-close {
           background: transparent;
@@ -238,8 +317,19 @@
             <span>json-<span>humanized</span></span>
           </div>
           <div class="jh-modal-controls">
+            <select class="jh-select" id="jh-modal-mode">
+              <option value="structured">Structured</option>
+              <option value="story">Story</option>
+              <option value="prose">Prose</option>
+              <option value="sentence">Sentence</option>
+            </select>
+            <select class="jh-select" id="jh-modal-fmt">
+              <option value="plain">Plain</option>
+              <option value="markdown">Markdown</option>
+              <option value="story">Story Box</option>
+            </select>
             <button class="jh-lang-btn" id="jh-modal-lang-toggle">${currentModalLang === 'ru' ? '🇷🇺 RU' : '🇬🇧 EN'}</button>
-            <button class="jh-modal-close" id="jh-close-btn">&times;</button>
+            <button class="jh-modal-close" id="jh-close-btn" title="Esc">&times;</button>
           </div>
         </div>
         <div class="jh-modal-body" id="jh-body-text">${escapeHtml(renderContent())}</div>
@@ -255,6 +345,17 @@
 
     document.body.appendChild(modal);
 
+    const closeModal = () => {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      document.removeEventListener('keydown', onKeyDown);
+      modal.remove();
+    };
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') closeModal();
+    };
+    document.addEventListener('keydown', onKeyDown);
+
     const updateTexts = () => {
       document.getElementById('jh-body-text').innerHTML = escapeHtml(renderContent());
       document.getElementById('jh-modal-lang-toggle').textContent = currentModalLang === 'ru' ? '🇷🇺 RU' : '🇬🇧 EN';
@@ -263,6 +364,16 @@
       document.getElementById('jh-done-btn').textContent = currentModalLang === 'ru' ? 'Закрыть' : 'Done';
     };
 
+    document.getElementById('jh-modal-mode').addEventListener('change', (e) => {
+      currentMode = e.target.value;
+      updateTexts();
+    });
+
+    document.getElementById('jh-modal-fmt').addEventListener('change', (e) => {
+      currentOutFmt = e.target.value;
+      updateTexts();
+    });
+
     document.getElementById('jh-modal-lang-toggle').addEventListener('click', () => {
       currentModalLang = currentModalLang === 'ru' ? 'en' : 'ru';
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -270,27 +381,20 @@
       updateTexts();
     });
 
-    document.getElementById('jh-close-btn').addEventListener('click', () => {
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      modal.remove();
-    });
-    document.getElementById('jh-done-btn').addEventListener('click', () => {
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      modal.remove();
-    });
+    document.getElementById('jh-close-btn').addEventListener('click', closeModal);
+    document.getElementById('jh-done-btn').addEventListener('click', closeModal);
 
     modal.addEventListener('click', (e) => {
-      if (e.target === modal) {
-        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-        modal.remove();
-      }
+      if (e.target === modal) closeModal();
     });
 
-    document.getElementById('jh-copy-btn').addEventListener('click', () => {
+    document.getElementById('jh-copy-btn').addEventListener('click', async () => {
       const text = document.getElementById('jh-body-text').innerText;
-      navigator.clipboard.writeText(text);
+      const ok = await copyTextSafely(text);
       const btn = document.getElementById('jh-copy-btn');
-      btn.textContent = currentModalLang === 'ru' ? '✓ Скопировано' : '✓ Copied';
+      btn.textContent = ok
+        ? (currentModalLang === 'ru' ? '✓ Скопировано' : '✓ Copied')
+        : (currentModalLang === 'ru' ? '✖ Ошибка' : '✖ Failed');
       setTimeout(() => {
         btn.textContent = `📋 ${currentModalLang === 'ru' ? 'Копировать' : 'Copy'}`;
       }, 1500);
@@ -298,7 +402,7 @@
 
     document.getElementById('jh-speak-btn').addEventListener('click', () => {
       if (!('speechSynthesis' in window)) {
-        alert('Speech synthesis is not supported in this browser.');
+        showToast('Speech synthesis is not supported in this browser.', true);
         return;
       }
       if (isSpeaking) {

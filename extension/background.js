@@ -5,40 +5,51 @@
 //  Manifest V3 Compliant
 // ─────────────────────────────────────────────────────────────────────────────
 
-chrome.runtime.onInstalled.addListener(() => {
-  // Create Context Menu for selected text
-  chrome.contextMenus.create({
-    id: 'jh-humanize-selection',
-    title: '🗣️ Humanize JSON (json-humanized)',
-    contexts: ['selection']
+function createContextMenus() {
+  chrome.contextMenus.removeAll(() => {
+    if (chrome.runtime.lastError) {
+      console.warn('Context menu cleanup warning:', chrome.runtime.lastError.message);
+    }
+    chrome.contextMenus.create({
+      id: 'jh-humanize-selection',
+      title: '🗣️ Humanize JSON / YAML / TOML',
+      contexts: ['selection']
+    }, () => {
+      if (chrome.runtime.lastError) {
+        console.warn('Context menu create warning:', chrome.runtime.lastError.message);
+      }
+    });
   });
+}
+
+chrome.runtime.onInstalled.addListener(() => {
+  createContextMenus();
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  if (info.menuItemId === 'jh-humanize-selection' && tab && tab.id) {
-    const selectedText = info.selectionText || '';
-    if (!selectedText.trim()) return;
+  if (info.menuItemId !== 'jh-humanize-selection' || !tab || !tab.id) return;
 
+  const selectedText = (info.selectionText || '').trim();
+  if (!selectedText) return;
+
+  try {
+    await chrome.tabs.sendMessage(tab.id, {
+      action: 'HUMANIZE_SELECTION',
+      text: selectedText
+    });
+  } catch {
+    // Content script not yet injected on this tab; inject and retry
     try {
-      // Send message to content script in the active tab to show the modal
+      await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        files: ['lib/js-yaml.min.js', 'engine.js', 'content.js']
+      });
       await chrome.tabs.sendMessage(tab.id, {
         action: 'HUMANIZE_SELECTION',
         text: selectedText
       });
-    } catch {
-      // If content script was not injected on this tab yet, inject it then send
-      try {
-        await chrome.scripting.executeScript({
-          target: { tabId: tab.id },
-          files: ['lib/js-yaml.min.js', 'engine.js', 'content.js']
-        });
-        await chrome.tabs.sendMessage(tab.id, {
-          action: 'HUMANIZE_SELECTION',
-          text: selectedText
-        });
-      } catch (err) {
-        console.error('Failed to trigger humanize modal:', err);
-      }
+    } catch (err) {
+      console.error('Failed to trigger humanize modal on this tab:', err);
     }
   }
 });

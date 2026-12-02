@@ -23,7 +23,7 @@ async function test(title, fn) {
 }
 
 async function runAll() {
-  await test('manifest.json is valid Manifest V3', () => {
+  await test('manifest.json is valid Manifest V3 with tabs & AI host_permissions', () => {
     const raw = fs.readFileSync(path.join(__dirname, '../extension/manifest.json'), 'utf8');
     const manifest = JSON.parse(raw);
     assert.strictEqual(manifest.manifest_version, 3);
@@ -31,6 +31,8 @@ async function runAll() {
     assert.ok(manifest.action && manifest.action.default_popup === 'popup.html');
     assert.ok(manifest.background && manifest.background.service_worker === 'background.js');
     assert.ok(Array.isArray(manifest.content_scripts));
+    assert.ok(manifest.permissions.includes('tabs'), 'tabs permission required for tab.url');
+    assert.ok(Array.isArray(manifest.host_permissions) && manifest.host_permissions.length >= 3);
   });
 
   await test('extension icons exist and have valid PNG signatures', () => {
@@ -97,11 +99,45 @@ async function runAll() {
     const proseRu = context.humanizeEngine(testData, 'json', 'plain', 'prose', 'ru');
     assert.ok(!proseRu.includes('•'), 'Prose mode should not use bullet points');
 
-    const before = { status: 'pending', count: 1 };
-    const after = { status: 'active', count: 2, role: 'admin' };
+    const before = { status: 'pending', count: 1, user: { city: 'LA' } };
+    const after = { status: 'active', count: 2, role: 'admin', user: { city: 'NYC' } };
     const diffRes = context.diffBrowserData(before, after, 'ru');
     assert.ok(diffRes.includes('статус'));
     assert.ok(diffRes.includes('Добавлено'));
+    assert.ok(diffRes.includes('LA') && diffRes.includes('NYC'), 'Recursive nested diff should report city change');
+
+    // Edge cases: Date objects, null in arrays, negative money, TOML inline comments, detectBrowserFormat, analyzeBrowserData
+    const edgeData = {
+      created_at: new Date('2024-03-15T10:30:00Z'),
+      balance: -4250.75,
+      password: 'secret',
+      items: [null, 'ok']
+    };
+    const edgeRes = context.humanizeEngine(edgeData, 'yaml', 'plain', 'structured', 'en');
+    assert.ok(edgeRes.includes('2024'), 'Date object should format cleanly');
+    assert.ok(edgeRes.includes('-$4.3K'), 'Negative money should format as -$4.3K');
+    assert.ok(edgeRes.includes('not specified'), 'null inside array should not crash or misformat');
+
+    const tomlParsed = context.parseBrowserData("title = 'Demo' # comment\n[db]\nhost = \"localhost\" # inline", 'toml');
+    assert.strictEqual(tomlParsed.title, 'Demo');
+    assert.strictEqual(tomlParsed.db.host, 'localhost');
+
+    assert.strictEqual(context.detectBrowserFormat('{"a": 1}'), 'json');
+    assert.strictEqual(context.detectBrowserFormat('name: Alice\nage: 30'), 'yaml');
+    assert.strictEqual(context.detectBrowserFormat('[server]\nport = 8080'), 'toml');
+
+    const insights = context.analyzeBrowserData(edgeData);
+    assert.strictEqual(insights.sensitive, 1);
+    assert.ok(insights.keys >= 4);
+  });
+
+  await test('content.js supports modes, Escape key, and toast errors', () => {
+    const js = fs.readFileSync(path.join(__dirname, '../extension/content.js'), 'utf8');
+    assert.ok(js.includes('jh-modal-mode'));
+    assert.ok(js.includes('jh-modal-fmt'));
+    assert.ok(js.includes("e.key === 'Escape'"));
+    assert.ok(js.includes('showToast'));
+    assert.ok(!js.includes('alert('), 'content.js should not use blocking alert()');
   });
 
   await test('popup.html and popup.js have full drag & drop on all inputs', () => {
@@ -155,11 +191,13 @@ async function runAll() {
     assert.ok(js.includes('deactivate'));
   });
 
-  await test('desktop 1-click launchers exist', () => {
+  await test('desktop 1-click launchers and docs exist (dead scripts removed)', () => {
     assert.ok(fs.existsSync(path.join(__dirname, '../start-ui.bat')));
     assert.ok(fs.existsSync(path.join(__dirname, '../start-ui.sh')));
-    assert.ok(fs.existsSync(path.join(__dirname, '../push-to-github.bat')));
     assert.ok(fs.existsSync(path.join(__dirname, '../ИНСТРУКЦИЯ.md')));
+    assert.ok(fs.existsSync(path.join(__dirname, '../CONTRIBUTORS.md')));
+    assert.ok(!fs.existsSync(path.join(__dirname, '../push-to-github.bat')), 'push-to-github.bat should be removed');
+    assert.ok(!fs.existsSync(path.join(__dirname, '../scripts/generate-icons.js')), 'scripts/generate-icons.js should be removed');
   });
 
   await test('src/server.js handles health, humanize, and diff endpoints', async () => {

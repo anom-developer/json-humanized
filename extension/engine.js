@@ -105,6 +105,10 @@ function formatKey(k, lang = 'en') {
   return base;
 }
 
+function isDateObj(v) {
+  return v instanceof Date || Object.prototype.toString.call(v) === '[object Date]';
+}
+
 function formatVal(v, key = '', lang = 'en') {
   const ru = isRuLang(lang);
   if (v === null || v === undefined) return ru ? 'не указано' : 'not specified';
@@ -125,9 +129,11 @@ function formatVal(v, key = '', lang = 'en') {
 
   if (typeof v === 'number') {
     if (ctx === 'money') {
-      if (v >= 1e6) return `$${(v / 1e6).toFixed(2)}M`;
-      if (v >= 1e3) return `$${(v / 1e3).toFixed(1)}K`;
-      return `$${v.toFixed(2)}`;
+      const sign = v < 0 ? '-' : '';
+      const abs = Math.abs(v);
+      if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(2)}M`;
+      if (abs >= 1e3) return `${sign}$${(abs / 1e3).toFixed(1)}K`;
+      return `${sign}$${abs.toFixed(2)}`;
     }
     if (ctx === 'age') {
       if (ru) return `${v} ${pluralRuWords(v, ['год', 'года', 'лет'])}`;
@@ -145,6 +151,17 @@ function formatVal(v, key = '', lang = 'en') {
       return ru ? `${v} сек` : `${v} seconds`;
     }
     return v.toLocaleString(ru ? 'ru-RU' : 'en-US');
+  }
+
+  if (isDateObj(v)) {
+    if (!isNaN(v.getTime())) {
+      return v.toLocaleString(ru ? 'ru-RU' : 'en-US', {
+        year: 'numeric', month: 'long', day: 'numeric',
+        hour: '2-digit', minute: '2-digit',
+        timeZone: 'UTC'
+      });
+    }
+    return String(v);
   }
 
   if (typeof v === 'string') {
@@ -168,7 +185,7 @@ function formatVal(v, key = '', lang = 'en') {
 
   if (Array.isArray(v)) {
     if (!v.length) return ru ? 'пустой список' : 'an empty list';
-    if (v.every(x => typeof x !== 'object')) {
+    if (v.every(x => x === null || typeof x !== 'object')) {
       const formatted = v.map(item => formatVal(item, '', lang));
       if (formatted.length === 1) return formatted[0];
       const last = formatted.pop();
@@ -195,7 +212,7 @@ function objectToLines(obj, depth = 0, lang = 'en') {
     const label = formatKey(k, lang);
     const capitalized = label ? label.charAt(0).toUpperCase() + label.slice(1) : '';
 
-    if (Array.isArray(v) && v.length && typeof v[0] === 'object') {
+    if (Array.isArray(v) && v.length && v[0] !== null && typeof v[0] === 'object' && !isDateObj(v[0])) {
       const countLabel = ru
         ? `${v.length} ${pluralRuWords(v.length, ['запись', 'записи', 'записей'])}`
         : `${v.length} entr${v.length === 1 ? 'y' : 'ies'}`;
@@ -206,7 +223,7 @@ function objectToLines(obj, depth = 0, lang = 'en') {
       if (v.length > 4) {
         lines.push(`${pfx}  ${ru ? `… и ещё ${v.length - 4}` : `… and ${v.length - 4} more`}`);
       }
-    } else if (v && typeof v === 'object' && !Array.isArray(v)) {
+    } else if (v && typeof v === 'object' && !Array.isArray(v) && !isDateObj(v)) {
       lines.push(`${pfx}• ${capitalized}:`);
       lines.push(...objectToLines(v, depth + 1, lang));
     } else {
@@ -525,16 +542,49 @@ function humanizeEngine(data, sourceFormat = 'json', outFmt = 'plain', mode = 's
 // Minimal TOML Parser for browser
 const UNSAFE_TOML_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
+function stripTomlInlineComment(str) {
+  let inSingle = false;
+  let inDouble = false;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === "'" && !inDouble) inSingle = !inSingle;
+    else if (ch === '"' && !inSingle && str[i - 1] !== '\\') inDouble = !inDouble;
+    else if (ch === '#' && !inSingle && !inDouble) return str.slice(0, i).trim();
+  }
+  return str.trim();
+}
+
+function parseTomlValue(v) {
+  if (v === 'true') return true;
+  if (v === 'false') return false;
+  if (/^-?\d+\.\d+$/.test(v)) return parseFloat(v);
+  if (/^-?\d+$/.test(v)) return parseInt(v, 10);
+  if (v.startsWith('"') && v.endsWith('"')) {
+    try { return JSON.parse(v); } catch { return v.slice(1, -1); }
+  }
+  if (v.startsWith("'") && v.endsWith("'")) {
+    return v.slice(1, -1);
+  }
+  if (v.startsWith('[') && v.endsWith(']')) {
+    try {
+      return JSON.parse(v.replace(/'/g, '"'));
+    } catch {
+      return v.slice(1, -1).split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+    }
+  }
+  return v;
+}
+
 function parseBrowserTOML(text) {
   const root = {};
   let cur = root;
-  const lines = text.split('\n');
+  const lines = text.split(/\r?\n/);
   for (const raw of lines) {
-    const line = raw.trim();
-    if (!line || line.startsWith('#')) continue;
+    const line = stripTomlInlineComment(raw.trim());
+    if (!line) continue;
     const arrMatch = line.match(/^\[\[(.+)\]\]$/);
     if (arrMatch) {
-      const parts = arrMatch[1].trim().split('.');
+      const parts = arrMatch[1].trim().split('.').map(p => p.trim().replace(/^["']|["']$/g, ''));
       if (parts.some((p) => UNSAFE_TOML_KEYS.has(p))) continue;
       let obj = root;
       for (let i = 0; i < parts.length - 1; i++) {
@@ -550,7 +600,7 @@ function parseBrowserTOML(text) {
     }
     const secMatch = line.match(/^\[(.+)\]$/);
     if (secMatch) {
-      const parts = secMatch[1].trim().split('.');
+      const parts = secMatch[1].trim().split('.').map(p => p.trim().replace(/^["']|["']$/g, ''));
       if (parts.some((p) => UNSAFE_TOML_KEYS.has(p))) continue;
       cur = root;
       for (const p of parts) {
@@ -561,57 +611,119 @@ function parseBrowserTOML(text) {
     }
     const eqIdx = line.indexOf('=');
     if (eqIdx < 0) continue;
-    const k = line.slice(0, eqIdx).trim();
-    if (UNSAFE_TOML_KEYS.has(k)) continue;
+    const rawKey = line.slice(0, eqIdx).trim();
+    const keyParts = rawKey.split('.').map(p => p.trim().replace(/^["']|["']$/g, ''));
+    if (keyParts.some((p) => UNSAFE_TOML_KEYS.has(p))) continue;
     const v = line.slice(eqIdx + 1).trim();
-    let parsedVal = v;
-    if (v === 'true') parsedVal = true;
-    else if (v === 'false') parsedVal = false;
-    else if (/^-?\d+\.\d+$/.test(v)) parsedVal = parseFloat(v);
-    else if (/^-?\d+$/.test(v)) parsedVal = parseInt(v, 10);
-    else if (v.startsWith('"') && v.endsWith('"')) parsedVal = v.slice(1, -1);
-    else if (v.startsWith('[') && v.endsWith(']')) {
-      try {
-        parsedVal = JSON.parse(v.replace(/'/g, '"'));
-      } catch {
-        parsedVal = v.slice(1, -1).split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+    const parsedVal = parseTomlValue(v);
+    let target = cur;
+    for (let i = 0; i < keyParts.length - 1; i++) {
+      if (!Object.prototype.hasOwnProperty.call(target, keyParts[i]) || typeof target[keyParts[i]] !== 'object') {
+        target[keyParts[i]] = {};
       }
+      target = target[keyParts[i]];
     }
-    cur[k] = parsedVal;
+    target[keyParts[keyParts.length - 1]] = parsedVal;
   }
   return root;
 }
 
+// Auto-detect input format (json | yaml | toml)
+function detectBrowserFormat(text) {
+  const trimmed = (text || '').trim();
+  if (!trimmed) return 'json';
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    try {
+      JSON.parse(trimmed);
+      return 'json';
+    } catch {
+      // Could be YAML flow or TOML section header
+    }
+  }
+  if (/^\[[\w.-]+\]\s*$/m.test(trimmed) || /^\s*[\w.-]+\s*=\s*.+$/m.test(trimmed)) {
+    if (!trimmed.startsWith('{') && !/^[\w.-]+\s*:\s*/m.test(trimmed)) {
+      return 'toml';
+    }
+  }
+  if (/^[\w.-]+\s*:\s*/m.test(trimmed) || /^-\s+\S+/m.test(trimmed)) {
+    return 'yaml';
+  }
+  return 'json';
+}
+
 // Browser parse wrapper
-function parseBrowserData(text, fmt = 'json') {
-  if (fmt === 'yaml') {
+function parseBrowserData(text, fmt = 'auto') {
+  const resolvedFmt = fmt === 'auto' ? detectBrowserFormat(text) : fmt;
+  if (resolvedFmt === 'yaml' || resolvedFmt === 'yml') {
     if (typeof jsyaml !== 'undefined') return jsyaml.load(text);
     throw new Error('YAML parser (js-yaml) not loaded');
   }
-  if (fmt === 'toml') {
+  if (resolvedFmt === 'toml') {
     return parseBrowserTOML(text);
   }
   return JSON.parse(text);
 }
 
-// Client-side Diff
+// Data insights analyzer (keys, depth, sensitive fields, arrays)
+function analyzeBrowserData(data) {
+  let keys = 0;
+  let arrays = 0;
+  let sensitive = 0;
+  let maxDepth = 0;
+
+  function walk(node, depth) {
+    if (depth > maxDepth) maxDepth = depth;
+    if (Array.isArray(node)) {
+      arrays++;
+      for (const item of node) walk(item, depth + 1);
+    } else if (node && typeof node === 'object' && !isDateObj(node)) {
+      for (const [k, v] of Object.entries(node)) {
+        keys++;
+        if (detectContext(k) === 'sensitive') sensitive++;
+        walk(v, depth + 1);
+      }
+    }
+  }
+  walk(data, 0);
+  return { keys, arrays, sensitive, maxDepth };
+}
+
+// Recursive Client-side Diff
+function isPlainObj(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v) && !isDateObj(v);
+}
+
 function diffBrowserData(a, b, lang = 'en') {
   const ru = isRuLang(lang);
   const changes = [];
-  const allKeys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
 
-  for (const k of allKeys) {
-    const label = formatKey(k, lang);
-    if (!(k in a)) {
-      changes.push(ru ? `➕ Добавлено ${label}: ${formatVal(b[k], k, lang)}` : `➕ Added ${label}: ${formatVal(b[k], k, lang)}`);
-    } else if (!(k in b)) {
-      changes.push(ru ? `➖ Удалено ${label} (было: ${formatVal(a[k], k, lang)})` : `➖ Removed ${label} (was: ${formatVal(a[k], k, lang)})`);
-    } else if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) {
+  function walkDiff(objA, objB, pathPrefix) {
+    if (isPlainObj(objA) && isPlainObj(objB)) {
+      const allKeys = new Set([...Object.keys(objA), ...Object.keys(objB)]);
+      for (const k of allKeys) {
+        const fullKey = pathPrefix ? `${pathPrefix}.${k}` : k;
+        const label = pathPrefix ? `${pathPrefix}.${formatKey(k, lang)}` : formatKey(k, lang);
+        if (!(k in objA)) {
+          changes.push(ru ? `➕ Добавлено ${label}: ${formatVal(objB[k], k, lang)}` : `➕ Added ${label}: ${formatVal(objB[k], k, lang)}`);
+        } else if (!(k in objB)) {
+          changes.push(ru ? `➖ Удалено ${label} (было: ${formatVal(objA[k], k, lang)})` : `➖ Removed ${label} (was: ${formatVal(objA[k], k, lang)})`);
+        } else if (isPlainObj(objA[k]) && isPlainObj(objB[k])) {
+          walkDiff(objA[k], objB[k], fullKey);
+        } else if (JSON.stringify(objA[k]) !== JSON.stringify(objB[k])) {
+          changes.push(ru
+            ? `✏ Изменено ${label}: ${formatVal(objA[k], k, lang)} → ${formatVal(objB[k], k, lang)}`
+            : `✏ Changed ${label}: ${formatVal(objA[k], k, lang)} → ${formatVal(objB[k], k, lang)}`);
+        }
+      }
+    } else if (JSON.stringify(objA) !== JSON.stringify(objB)) {
+      const name = pathPrefix || (ru ? 'значение' : 'value');
       changes.push(ru
-        ? `✏ Изменено ${label}: ${formatVal(a[k], k, lang)} → ${formatVal(b[k], k, lang)}`
-        : `✏ Changed ${label}: ${formatVal(a[k], k, lang)} → ${formatVal(b[k], k, lang)}`);
+        ? `✏ Изменено ${name}: ${formatVal(objA, '', lang)} → ${formatVal(objB, '', lang)}`
+        : `✏ Changed ${name}: ${formatVal(objA, '', lang)} → ${formatVal(objB, '', lang)}`);
     }
   }
+
+  walkDiff(a, b, '');
 
   if (changes.length === 0) {
     return ru ? '✅ Различий не обнаружено — оба значения абсолютно одинаковы.' : '✅ No differences found — both values are identical.';
@@ -622,5 +734,13 @@ function diffBrowserData(a, b, lang = 'en') {
 
 // Export for extension / scripts
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { humanizeEngine, parseBrowserData, diffBrowserData, formatKey, formatVal };
+  module.exports = {
+    humanizeEngine,
+    parseBrowserData,
+    detectBrowserFormat,
+    analyzeBrowserData,
+    diffBrowserData,
+    formatKey,
+    formatVal
+  };
 }

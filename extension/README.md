@@ -1,45 +1,67 @@
-# 🌐 json-humanized — Browser Extension (Chrome, Edge, Brave, Opera)
+# 🌐 json-humanized — Browser Extension (v2.3.0)
 
-Превращайте любой сырой **JSON, YAML и TOML** в понятный человеческий язык прямо в вашем браузере в один клик!
+> Transform any **JSON, YAML, or TOML** into clear human language right in your browser — **100% offline** or powered by **OpenAI, Claude, or Ollama**.
 
----
-
-## ⚡ Быстрая установка (15 секунд, без терминала)
-
-1. Откройте любой браузер на базе Chromium (Google Chrome, Яндекс.Браузер, Microsoft Edge, Brave, Opera).
-2. Перейдите по адресу:
-   - В Chrome / Brave: `chrome://extensions`
-   - В Edge: `edge://extensions`
-   - В Яндекс.Браузере: `browser://extensions`
-3. В правом верхнем углу включите переключатель **«Режим разработчика»** (*Developer mode*).
-4. Нажмите появившуюся кнопку **«Загрузить распакованное расширение»** (*Load unpacked*).
-5. Выберите папку `extension` из этого проекта (`json-humanized/extension`).
-6. Готово! Иконка 🗣️ появится в панели расширений вашего браузера.
+Compatible with **Google Chrome, Microsoft Edge, Brave, Opera, and Yandex Browser** (Manifest V3).
 
 ---
 
-## 🚀 Возможности расширения:
+## ⚡ Quick Install (15 Seconds)
 
-1. **Всплывающее окно (Popup)**:
-   - Вставьте JSON / YAML / TOML или просто перетащите файл мышкой (Drag & Drop).
-   - Выберите язык: **🇷🇺 Русский** или **🇬🇧 English**.
-   - Нажмите **«Humanize →»** и получите связный понятный текст.
-   - Кнопка **«🔊 Listen»**: озвучивание текста голосом через синтезатор речи!
-   - Кнопка **«📋 Copy»** и **«💾 Save»** (скачать файлом).
+1. Open your browser's Extensions page:
+   - **Chrome / Brave / Opera:** `chrome://extensions`
+   - **Microsoft Edge:** `edge://extensions`
+   - **Yandex Browser:** `browser://extensions`
+2. Turn on **Developer mode** (top-right switch).
+3. Click **Load unpacked** (*Загрузить распакованное расширение*).
+4. Select the **`extension`** folder inside this repository (`json-humanized/extension`).
+5. Pin the **🗣️ json-humanized** icon to your toolbar!
 
-2. **Кнопка «📥 Page»**:
-   - Открыли в браузере API-эндпоинт (например, `api.github.com/users/octocat`)?
-   - Нажмите значок расширения и кнопку «📥 Page» — расширение само заберет JSON со страницы и переведет его на понятный язык!
+---
 
-3. **Контекстное меню (ПКМ)**:
-   - Выделите любой текст JSON на любом сайте.
-   - Нажмите правую кнопку мыши → **«🗣️ Humanize JSON (json-humanized)»**.
-   - Появится красивое всплывающее окно с расшифровкой данных.
+## 🚀 Features
 
-4. **Вкладка «Diff» (Сравнение)**:
-   - Вставьте версию А и версию Б.
-   - Получите четкое описание: что было добавлено, удалено или изменено простыми словами.
+### 1. 📝 Smart Popup (`Humanize` Tab)
+- Paste **JSON, YAML, or TOML** or **Drag & Drop** any file — the format chip auto-switches automatically.
+- Choose narrative mode: **Structured**, **Story (📖)**, **Prose**, or **Sentence**.
+- Choose output format: **Plain text**, **Markdown**, **Story Box**, **HTML**, or **CSV**.
+- **Data Insights bar**: instant key count, nesting depth, masked secrets (`🔒`), word count, and reading time.
+- **🔊 Listen** (Text-to-Speech in EN/RU), **📋 Copy**, and **💾 Save** (auto-picks `.txt` / `.md` / `.html` / `.csv`).
+- Press **`Ctrl+Enter`** (or **`Cmd+Enter`**) to humanize immediately.
 
-5. **100% автономность**:
-   - По умолчанию работает полностью офлайн (без интернета, без ключей API).
-   - При желании во вкладке «Settings» можно подключить Claude, OpenAI или локальную Ollama.
+### 2. ⚡ Auto-Detect & Page Grabber (`📥 Page`)
+- Open any raw JSON API endpoint (e.g. `https://api.github.com/users/octocat`).
+- A sleek floating **"Humanize JSON"** button appears on the page (can be toggled in Settings).
+- Opening the popup also shows an instant **"Found JSON on active tab!"** import banner, or click **📥 Page** anytime.
+
+### 3. 🖱️ Right-Click Context Menu Overlay
+- Select any **JSON, YAML, or TOML** snippet on any webpage.
+- Right-click → **🗣️ Humanize JSON / YAML / TOML**.
+- An interactive dark modal opens with live **Mode**, **Format**, and **Language (EN/RU)** switchers, **Copy**, **Listen**, and **`Esc`** to close.
+
+### 4. 🔀 Recursive Semantic Diff (`Diff` Tab)
+- Paste or drop two **JSON, YAML, or TOML** snippets (format is auto-detected!).
+- Deeply compares nested objects and reports added, removed, and changed fields in plain English or Russian.
+- Includes **⇄ Swap**, **📋 Sample**, **📋 Copy**, and **🗑️ Clear** buttons.
+
+### 5. 🕒 History (`History` Tab)
+- Automatically stores your last 10 humanized snippets in local browser storage for 1-click restore.
+
+### 6. ⚙️ Settings & Real AI Providers
+- **Local (Default):** 100% offline, instant, zero API keys, automatic secret masking.
+- **OpenAI (`gpt-4o-mini`)**, **Anthropic (`claude-3-5-haiku-latest`)**, or **Ollama** (configurable URL & model).
+- Toggle floating JSON page badge on/off and choose default output language.
+
+---
+
+## 🔒 Privacy & Permissions
+
+| Permission | Why it's needed |
+| :--- | :--- |
+| `storage` | Saves your settings, preferred mode/format, and local snippet history. |
+| `contextMenus` | Adds the right-click *"Humanize JSON / YAML / TOML"* menu item for selected text. |
+| `activeTab` & `tabs` | Detects raw JSON on the active tab and reads page content when you click **📥 Page**. |
+| `scripting` | Injects the reader modal when you trigger the context menu or **📥 Page**. |
+| `host_permissions` | Strictly scoped to `api.openai.com`, `api.anthropic.com`, and `localhost:11434` — only used if you explicitly select an AI engine in Settings. |
+
+No analytics, no tracking, and zero external requests in default Local mode.

@@ -1,19 +1,42 @@
 <div align="center">
 
-<img src="docs/icon.svg" width="96" height="96" alt="json-humanized logo" />
+<img src="docs/icon.svg" width="104" height="104" alt="json-humanized logo" />
 
 # 🗣️ json-humanized
 
-**Transform any JSON / YAML / TOML into natural human language**
+### **Turn any JSON, YAML, or TOML into natural human language — in 1 click or 1 command**
 
-[![CI](https://github.com/anom-developer/json-humanized/actions/workflows/ci.yml/badge.svg)](https://github.com/anom-developer/json-humanized/actions/workflows/ci.yml)
-[![version](https://img.shields.io/badge/version-2.2.0-00ff9d?style=flat-square)](package.json)
-[![node](https://img.shields.io/badge/node-%3E=16-339933?style=flat-square&logo=node.js&logoColor=white)](package.json)
-[![license](https://img.shields.io/badge/license-MIT-00e5ff?style=flat-square)](LICENSE)
+<p>
+  <a href="https://github.com/anom-developer/json-humanized/actions/workflows/ci.yml">
+    <img src="https://github.com/anom-developer/json-humanized/actions/workflows/ci.yml/badge.svg" alt="CI Status" />
+  </a>
+  <a href="package.json">
+    <img src="https://img.shields.io/badge/version-2.2.0-00ff9d?style=for-the-badge" alt="Version 2.2.0" />
+  </a>
+  <a href="extension/manifest.json">
+    <img src="https://img.shields.io/badge/extension-v2.3.0-00e5ff?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Extension v2.3.0" />
+  </a>
+  <a href="package.json">
+    <img src="https://img.shields.io/badge/node-%3E%3D16-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node >= 16" />
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/license-MIT-a78bfa?style=for-the-badge" alt="MIT License" />
+  </a>
+</p>
 
-**[🌐 Live Demo](https://anom-developer.github.io/json-humanized/)** &nbsp;·&nbsp;
-**[🐛 Issues](https://github.com/anom-developer/json-humanized/issues)**
-· [Installation](#installation) · [Usage](#usage) · [API](#api) · [Config](#config-file)
+<p>
+  <a href="https://anom-developer.github.io/json-humanized/"><b>🌐 Live Web Demo</b></a>
+  &nbsp;·&nbsp;
+  <a href="#-browser-extension-v23"><b>🧩 Browser Extension</b></a>
+  &nbsp;·&nbsp;
+  <a href="#-cli-usage"><b>⚡ CLI</b></a>
+  &nbsp;·&nbsp;
+  <a href="#-javascript--typescript-api"><b>📦 API</b></a>
+  &nbsp;·&nbsp;
+  <a href="CONTRIBUTORS.md"><b>👥 Contributors</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/anom-developer/json-humanized/issues"><b>🐛 Report Bug</b></a>
+</p>
 
 <br/>
 
@@ -25,16 +48,45 @@
 
 ---
 
-## What it does
+## ✨ Why json-humanized?
 
-> **[🌐 Try it live →](https://anom-developer.github.io/json-humanized/)**
+Raw API responses, config files, and nested logs are built for machines — not humans. **json-humanized** translates **JSON, YAML, and TOML** into clean, natural English or Russian prose:
 
-```bash
-$ jh user.json
+- 🔒 **Privacy-first & Offline by default** — Works 100% locally with zero API keys, and automatically masks `password`, `token`, `secret`, `api_key`, and hashes.
+- 🧠 **Smart Context Formatting** — Automatically humanizes ISO dates, currencies (`$4.3K`), durations (`34 ms` / `2.5 hours`), percentages, ages, ratings, and Russian/English plurals.
+- 🤖 **Optional AI Superpowers** — Plug in **Anthropic Claude**, **OpenAI GPT-4o mini**, or local **Ollama** whenever you want LLM-crafted narratives.
+- 🌐 **Use Everywhere** — Browser Extension (Chrome/Edge/Brave/Opera/Yandex), Standalone Web UI, VS Code Extension, CLI, and Node.js / TypeScript library.
+
+---
+
+## 🔀 Before & After
+
+<table>
+<tr>
+<th width="48%">Raw JSON Input</th>
+<th width="52%">Humanized Output</th>
+</tr>
+<tr>
+<td>
+
+```json
+{
+  "id": "usr_8f3k2",
+  "name": "Alice Johnson",
+  "email": "alice@example.com",
+  "age": 28,
+  "password": "hunter2",
+  "balance": 4250.75,
+  "created_at": "2024-03-15T10:30:00Z",
+  "is_active": true
+}
 ```
 
-```
-This data contains a structured object with 6 fields.
+</td>
+<td>
+
+```text
+This JSON contains a structured object with 8 fields.
 • Identifier: usr_8f3k2
 • Name: Alice Johnson
 • Email address: alice@example.com
@@ -42,128 +94,103 @@ This data contains a structured object with 6 fields.
 • Password: *** (hidden for security)
 • Balance: $4.3K
 • Created at: March 15, 2024 at 10:30 AM
-• Last login: June 28, 2024 at 02:22 PM
+• Is active: yes (active is enabled)
 ```
 
-Works **100% offline** (no API key needed) — or plug in Claude AI / OpenAI / Ollama for smarter descriptions.
+</td>
+</tr>
+</table>
 
 ---
 
-## 🖱️ No Terminal? No Problem! (Для всех пользователей)
+## 🧩 Browser Extension (v2.3)
 
-Если вы не умеете или не хотите пользоваться командной строкой (терминалом), вы можете использовать **json-humanized** в привычных программах:
+Transform JSON, YAML, or TOML directly on any webpage — **no terminal required!** Compatible with **Chrome, Edge, Brave, Opera, and Yandex Browser** (Manifest V3).
 
-### 1. 🌐 Расширение для браузера (Chrome, Edge, Brave, Opera, Яндекс)
-- Превращает JSON прямо на веб-страницах и API-эндпоинтах в понятный текст в 1 клик!
-- Контекстное меню (ПКМ по выделенному JSON -> *«Humanize JSON»*).
-- Встроенная озвучка текста (Read Aloud 🔊), копирование и сохранение в файл.
-- Установка за 15 секунд: откройте `chrome://extensions`, включите режим разработчика и выберите папку `extension/`. Подробнее: [Инструкция к расширению](extension/README.md).
+### Key Features
 
-### 2. ⚡ Запуск в 1 клик на компьютере (`start-ui.bat` / `start-ui.sh`)
-- На Windows просто дважды кликните по файлу **`start-ui.bat`**.
-- На Linux/macOS запустите **`start-ui.sh`**.
-- В браузере сразу откроется удобный визуальный интерфейс с поддержкой перетаскивания файлов (Drag & Drop), сравнением (Diff) и озвучкой!
+| Feature | Description |
+| :--- | :--- |
+| ⚡ **Auto-Detect on API Pages** | Automatically spots raw JSON pages and shows a floating **"Humanize JSON"** button + instant import banner in the popup. |
+| 🖱️ **Right-Click Context Menu** | Highlight any JSON, YAML, or TOML snippet on any website → Right-click → **🗣️ Humanize JSON / YAML / TOML** to open an interactive overlay modal with mode/format switching & `Esc` to close. |
+| 🔀 **Recursive Semantic Diff** | Compare two JSON/YAML/TOML snippets side-by-side (including deeply nested keys), with **Swap A↔B**, **Drag & Drop**, and **1-click Copy**. |
+| 🕒 **History Tab** | Automatically saves your last 10 humanized snippets locally for instant 1-click restore. |
+| 📊 **Data Insights** | Real-time key count, nesting depth, masked secret counter (`🔒`), word count, and reading time. |
+| 🔊 **Read Aloud (TTS)** | Built-in Text-to-Speech in English (`en-US`) and Russian (`ru-RU`). |
+| 🤖 **Offline + Real AI Engines** | 100% offline by default, or switch to **OpenAI**, **Anthropic Claude**, or local **Ollama** in Settings. |
+| ⌨️ **Keyboard & Drop Power** | `Ctrl+Enter` / `Cmd+Enter` to run, auto-format detection on paste/drop, and format-aware downloads (`.txt`, `.md`, `.html`, `.csv`). |
 
-### 3. 🔌 Расширение для VS Code
-- Установите или скопируйте расширение из папки `vscode-extension/`.
-- Кликните правой кнопкой мыши по любому файлу `.json`, `.yaml` или `.toml` -> **«json-humanized: Transform to Human Language»** или **«Очеловечить (на русском)»**.
+### 15-Second Installation
+
+1. Open `chrome://extensions` (or `edge://extensions` / `browser://extensions`).
+2. Enable **Developer mode** (top-right toggle).
+3. Click **Load unpacked** and select the [`extension/`](extension/) folder.
+4. Pin **🗣️ json-humanized** to your toolbar — done!
+
+> 📖 Full extension guide: [`extension/README.md`](extension/README.md) · 🇷🇺 Пошаговая инструкция: [`ИНСТРУКЦИЯ.md`](ИНСТРУКЦИЯ.md)
 
 ---
 
-## Installation
+## 🖱️ Other Zero-Terminal Ways to Use
+
+| Way | How to Start |
+| :--- | :--- |
+| 🌐 **Live Web App** | Open [anom-developer.github.io/json-humanized](https://anom-developer.github.io/json-humanized/) in any browser. |
+| ⚡ **1-Click Desktop UI** | Double-click [`start-ui.bat`](start-ui.bat) (Windows) or run [`start-ui.sh`](start-ui.sh) (macOS/Linux). |
+| 🔌 **VS Code Extension** | Copy [`vscode-extension/`](vscode-extension/) into your VS Code extensions folder and right-click any `.json` / `.yaml` / `.toml` file. |
+
+---
+
+## ⚡ CLI Usage
+
+### Installation
 
 ```bash
 git clone https://github.com/anom-developer/json-humanized.git
 cd json-humanized
 npm install
+npm link   # makes `json-humanized` and `jh` available globally
 ```
 
----
-
-## Usage
-
-
-
-### CLI
+### Commands & Examples
 
 ```bash
-# Basic — local engine (offline, instant)
-jh data.json
+# Humanize a JSON, YAML, or TOML file
+jh examples/user-profile.json
+jh config.yaml --lang Russian
 
-# YAML and TOML also work
-jh config.yaml
-jh settings.toml
+# Choose output mode (structured | story | prose | sentence)
+jh examples/user-profile.json --mode story
+jh examples/api-response.json --mode prose
 
-# AI-powered (Claude)
-jh data.json --engine ai
-
-# AI with OpenAI
-jh data.json --engine ai --provider openai
-
-# AI with local Ollama (no API key!)
-jh data.json --engine ai --provider ollama
-
-# Output formats
-jh data.json --format markdown --output report.md
-jh data.json --format story
-jh data.json --format json
+# Choose output format (plain | markdown | story | json | sentence | csv | html)
+jh data.json --format markdown
+jh data.json --format html > report.html
 jh data.json --format csv
-jh data.json --format html --output snippet.html
-jh data.json --format sentence
 
-# Diff two files
-jh v1.json --diff v2.json
-jh v1.json --diff v2.json --format markdown
+# Compare two files in human language
+jh --diff old.json new.json
 
-# Watch mode — re-runs on every save
+# Watch a file and re-humanize on save
 jh data.json --watch
 
-# Stdin
-echo '{"name":"Alice","age":30}' | jh --stdin
+# Launch the local Web UI server
+jh --ui
 
-# Custom Handlebars template
-jh data.json --template ./report.hbs
+# Use AI engines (Anthropic Claude, OpenAI, or local Ollama)
+ANTHROPIC_API_KEY=sk-... jh data.json --ai
+OPENAI_API_KEY=sk-...    jh data.json --ai --provider openai
+jh data.json --ai --provider ollama
 
-# Limit JSON chars sent to AI (saves tokens)
-jh huge.json --engine ai --max-chars 8000
-
-# Cache management
-jh --cache-stats
-jh --cache-clear
-
-# Init config/template files
-jh --init-config      # creates .jh.config.json
-jh --init-template    # creates template.hbs
+# Pipe from stdin
+curl -s https://api.github.com/users/octocat | jh
 ```
-
-### All CLI flags
-
-| Flag | Default | Description |
-|------|---------|-------------|
-| `--engine <engine>` | `local` | `local` or `ai` |
-| `--provider <provider>` | `anthropic` | `anthropic`, `openai`, `ollama` |
-| `--format <format>` | `plain` | `plain`, `markdown`, `story`, `json`, `sentence`, `csv`, `html` |
-| `--mode <mode>` | `structured` | `structured`, `prose`, `story`, `sentence` |
-| `--lang <lang>` | `English` | Any language (AI only) |
-| `--context <text>` | — | Context hint for AI |
-| `--api-key <key>` | env var | API key override |
-| `--max-chars <n>` | `12000` | Max chars sent to AI |
-| `--output <file>` | stdout | Save output to file |
-| `--template <file>` | — | Handlebars `.hbs` template |
-| `--diff <fileB>` | — | Compare two files |
-| `--watch` | — | Re-run on file changes |
-| `--config <file>` | auto | Explicit config file path |
-| `--cache` / `--no-cache` | `true` | Enable/disable AI caching |
-| `--cache-clear` | — | Delete all cached responses |
-| `--cache-stats` | — | Show cache info |
-| `--init-config` | — | Generate sample config |
-| `--init-template` | — | Generate sample template |
-| `--stdin` | — | Read from stdin |
-| `--silent` | — | No spinner, no banner |
 
 ---
 
-## API
+## 📦 JavaScript / TypeScript API
+
+Full TypeScript definitions are included in [`index.d.ts`](index.d.ts).
 
 ```js
 const {
@@ -175,252 +202,109 @@ const {
   diff,
 } = require('json-humanized');
 
-// Parse a JS value
-const text = await humanize({ name: 'Alice', age: 30 });
+// 1. Humanize an object
+const text = await humanize(
+  { name: 'Alice', age: 28, balance: 4250.75, password: 'secret' },
+  { mode: 'structured', format: 'plain', lang: 'English' }
+);
 
-// From a file (JSON, YAML, or TOML)
-const text = await humanizeFile('./users.yaml', { format: 'markdown' });
-
-// From a raw string
-const text = await humanizeString('{"key":"value"}');
-
-// Batch — process multiple values concurrently
-const results = await humanizeBatch([
-  { data: user1 },
-  { data: user2, options: { format: 'json' } },
-], { format: 'sentence', mode: 'sentence' }); // shared options
-
-// Quick single-line summary (for tooltips, logs)
-const line = summarize({ id: 'u1', name: 'Alice', salary: 90000 });
-// → "id: u1 · name: Alice · salary: $90.0K"
-
-// AI mode with caching
-const text = await humanize(data, {
-  engine:     'ai',
-  aiProvider: 'anthropic',   // or 'openai' | 'ollama'
-  format:     'plain',
-  lang:       'Russian',
-  cache:      true,
-  cacheTTL:   3600,
+// 2. Humanize a file (JSON, YAML, or TOML)
+const md = await humanizeFile('./examples/user-profile.json', {
+  format: 'markdown',
+  lang: 'Russian',
 });
+
+// 3. Humanize a raw string
+const story = await humanizeString('{"status": "ok", "took_ms": 42}', {
+  mode: 'story',
+  format: 'story',
+});
+
+// 4. Batch process multiple items
+const results = await humanizeBatch(
+  [{ data: { a: 1 } }, { data: { b: 2 } }],
+  { format: 'sentence' }
+);
+
+// 5. One-line summary
+const oneLiner = summarize({ users: 120, active: true });
+
+// 6. Human-readable diff
+const changes = await diff.diff(
+  { plan: 'free', quota: 100 },
+  { plan: 'pro', quota: 5000 }
+);
 ```
 
-### Diff
+### Supported Formats & Modes
 
-```js
-const { diff } = require('json-humanized');
-
-// Compare two objects
-const result = await diff.diff(before, after);
-// "Found 3 differences: …"
-
-// Compare two files
-const result = await diff.diffFiles('v1.json', 'v2.json', { format: 'markdown' });
-```
-
-### TypeScript
-
-Full types are included — no `@types/` package needed:
-
-```ts
-import { humanize, humanizeFile, humanizeBatch, HumanizeOptions } from 'json-humanized';
-
-const opts: HumanizeOptions = { engine: 'ai', aiProvider: 'ollama', format: 'markdown' };
-const text = await humanizeFile('./data.json', opts);
-```
+| Output Formats (`format`) | Narrative Modes (`mode`) |
+| :--- | :--- |
+| `plain` · `markdown` · `story` · `json` · `sentence` · `csv` · `html` | `structured` · `story` · `prose` · `sentence` |
 
 ---
 
-## Output formats
+## ⚙️ Config File
 
-| Format | Description |
-|--------|-------------|
-| `plain` | Human-readable text with `•` markers — default |
-| `markdown` | Report with headers, metadata table, and timestamp |
-| `story` | Narrative style inside a `━━━` border |
-| `json` | JSON with `humanized` and `metadata` fields — for APIs/pipelines |
-| `sentence` | One short sentence — for notifications and tooltips |
-| `csv` | Compact `key=value` line for logs and spreadsheets |
-| `html` | Ready-to-embed `<article class="jh-output">` snippet |
-
----
-
-## Config file
-
-Create `.jh.config.json` (or run `jh --init-config`) to set defaults:
+Create a `.jh.config.json` in your project root to set defaults:
 
 ```json
 {
-  "engine":   "local",
-  "format":   "plain",
-  "lang":     "English",
-  "maxChars": 12000,
-  "cache":    true,
-  "cacheTTL": 3600,
-
-  "fieldLabels": {
-    "user_id":      "User ID",
-    "txn_ref":      "Transaction reference",
-    "internal_*":   null
-  },
-
-  "fieldTypes": {
-    "invoice_no":   "id",
-    "balance":      "money",
-    "progress_pct": "percent",
-    "timeout_ms":   "duration"
-  },
-
-  "hiddenFields": ["debug_*", "internal_hash"],
-
-  "aiProvider":   "anthropic",
-  "ollamaUrl":    "http://localhost:11434",
-  "ollamaModel":  "llama3",
-  "openaiModel":  "gpt-4o-mini"
+  "engine": "local",
+  "format": "markdown",
+  "mode": "structured",
+  "lang": "English",
+  "hiddenFields": ["ssn", "credit_card"]
 }
 ```
 
-Config is searched upward from the current directory (like ESLint / Prettier).
-
 ---
 
-## Custom templates
+## 🏗️ Project Architecture
 
-Create a Handlebars template (or run `jh --init-template`):
-
-```hbs
-# {{filename}}
-> Generated: {{timestamp}} · Engine: {{engine}}
-
-{{humanized}}
-
----
-*Type: {{stats.type}}, Keys: {{stats.keys}}*
-```
-
-Use it with:
-
-```bash
-jh data.json --template ./report.hbs
-```
-
-Available template variables: `{{humanized}}`, `{{filename}}`, `{{engine}}`, `{{format}}`, `{{timestamp}}`, `{{stats.type}}`, `{{stats.keys}}`, `{{stats.items}}`
-
----
-
-## AI Providers
-
-| Provider | Env Variable | Install |
-|----------|-------------|---------|
-| `anthropic` (default) | `ANTHROPIC_API_KEY` | `npm install @anthropic-ai/sdk` |
-| `openai` | `OPENAI_API_KEY` | `npm install openai` |
-| `ollama` | none needed | [Install Ollama](https://ollama.ai) |
-
-Optional dependencies — install only what you use.
-
----
-
-## Smart field detection
-
-The local engine automatically recognises field types by name:
-
-| Pattern | Detected as | Example output |
-|---------|-------------|----------------|
-| `id`, `uuid` | identifier | `Identifier: usr_8f2a` |
-| `*_id` | reference | `User id: 42` |
-| `created_at`, `timestamp`, `last_login` | datetime | `June 15, 2024 at 08:30 AM` |
-| `email`, `*_mail` | email | `email address: alice@example.com` |
-| `url`, `href`, `website` | url | `link: https://…` |
-| `phone`, `mobile`, `tel` | phone | `phone: +1-555-0147` |
-| `price`, `salary`, `balance` | money | `$4.3K` / `$1.50M` |
-| `*_count`, `total`, `qty` | count | `5 items` |
-| `lat` / `lng` | coordinates | `51.5° N` / `37.6° E` |
-| `password`, `token`, `secret` | sensitive | `*** (hidden for security)` |
-| `progress_pct`, `completion_percent` | percent | `74%` |
-| `timeout_ms`, `elapsed_seconds` | duration | `2.5 seconds` |
-| `rating`, `score` | rating | `9 out of 10` |
-| `age` | age | `28 years old` |
-| `is_*`, `has_*`, `enabled` | boolean flag | `yes (active is enabled)` |
-
----
-
-## Caching
-
-AI responses are cached by default in `~/.jh-cache/`.
-
-- Same JSON + same options → returns cached result instantly
-- Cache TTL: 1 hour (configurable)
-- Override: `jh data.json --engine ai --no-cache`
-- Clear all: `jh --cache-clear`
-- Custom dir: `JH_CACHE_DIR=/tmp/my-cache jh data.json --engine ai`
-
----
-
-## Diff
-
-```bash
-$ jh v1.json --diff v2.json
-
-Found 3 differences:
-
-➕ Added (1):
-   + phone (phone): "+1-555-0100"
-
-✏  Changed (2):
-   ~ name (name): "Alice" → "Alice Johnson"
-   ~ balance (balance): $4.3K → $4.5K
-```
-
-```bash
-# AI-powered diff (more natural language)
-$ jh v1.json --diff v2.json --engine ai --lang Russian
-```
-
----
-
-## Supported file types
-
-| Extension | Notes |
-|-----------|-------|
-| `.json` | Always available |
-| `.yaml`, `.yml` | Requires `npm install js-yaml` |
-| `.toml` | Requires `npm install @iarna/toml` |
-
----
-
-## Project structure
-
-```
+```text
 json-humanized/
-├── bin/
-│   └── cli.js                  # CLI entry point (jh)
-├── extension/                  # Chrome / Edge / Brave / Opera browser extension
-├── vscode-extension/           # Visual Studio Code extension
-├── docs/                       # Web interactive playground (GitHub Pages)
-├── src/
-│   ├── index.js                # Public API
-│   ├── humanizer.js            # Rule-based offline engine (English & Russian)
-│   ├── config.js               # Config file loader
-│   ├── cache.js                # AI response cache
-│   ├── diff.js                 # Diff engine
-│   ├── watch.js                # File watcher
-│   ├── parsers/                # JSON / YAML / TOML parsers
-│   ├── formatters/             # plain, markdown, story, json, sentence, csv, html
-│   └── strategies/             # AI providers (Anthropic, OpenAI, Ollama)
-├── start-ui.bat / start-ui.sh  # 1-click desktop UI launchers
-├── test/                       # Comprehensive test suites (283 checks)
-├── index.d.ts                  # TypeScript types
-└── package.json
+├── extension/          # Chrome / Edge / Brave Manifest V3 Browser Extension
+│   ├── manifest.json   # MV3 manifest (tabs, contextMenus, storage, AI host_permissions)
+│   ├── engine.js       # Standalone offline engine (JSON/YAML/TOML + recursive diff + insights)
+│   ├── popup.html/css/js # Popup UI (Humanize, Diff, History, Settings, AI callers, TTS)
+│   ├── content.js      # Raw JSON page badge & interactive selection modal
+│   └── background.js   # Service worker & context menu handler
+├── src/                # Core Node.js library, parsers, formatters, AI strategies & UI server
+├── bin/cli.js          # CLI entry point (`json-humanized` / `jh`)
+├── docs/               # Standalone Web UI (GitHub Pages) & documentation
+├── vscode-extension/   # VS Code extension
+├── examples/           # Sample JSON files & runnable demo
+└── test/               # Core, modes, Russian, extension, consistency & audit test suites
+```
+
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for a deep dive.
+
+---
+
+## 🧪 Running Tests
+
+```bash
+npm test                            # 43 core unit tests
+node test/modes.test.js             # Narrative modes suite
+node test/russian.test.js           # Russian localization & pluralization suite
+node test/extension_and_ui_check.js # Browser extension, engine & UI server checks
+node test/final_check.js            # 133 cross-file consistency checks
+node test/full_audit.js             # 88 exhaustive edge-case checks
 ```
 
 ---
 
-## Contributing
+## 🤝 Contributing & Contributors
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Issues and PRs are welcome!
+Contributions, bug reports, and feature ideas are always welcome!
 
----
+- Read [`CONTRIBUTING.md`](CONTRIBUTING.md) for setup instructions, code style, and how to add new field types or languages.
+- Meet the people building this project in [`CONTRIBUTORS.md`](CONTRIBUTORS.md).
 
-## License
+<div align="center">
 
-MIT © json-humanized contributors
+Made with ❤️ by **[anom-developer](https://github.com/anom-developer)** and **[contributors](CONTRIBUTORS.md)**  
+Released under the [MIT License](LICENSE)
+
+</div>

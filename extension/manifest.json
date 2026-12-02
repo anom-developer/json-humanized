@@ -23,8 +23,15 @@
   "permissions": [
     "contextMenus",
     "activeTab",
+    "tabs",
     "scripting",
     "storage"
+  ],
+  "host_permissions": [
+    "https://api.openai.com/*",
+    "https://api.anthropic.com/*",
+    "http://localhost:11434/*",
+    "http://127.0.0.1:11434/*"
   ],
   "content_scripts": [
     {
